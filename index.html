@@ -637,12 +637,12 @@ textarea{resize:vertical;min-height:46px}
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
 <script>
 /* ================================================================
-   FILAMENT, LIGHT & MAGIC — Shop JS
+   FILAMENT, LIGHT & MAGIC - Shop JS
    Sections: STATE | AUTH | NAV | CATALOG | IN-STOCK | CHECKOUT |
              PORTFOLIO | EVENTS | FAQ | CART | 3D | ADMIN | INIT
    ================================================================ */
 
-/* ── STATE ── */
+/* -- STATE -- */
 const ADMIN_HASH = 'e371cd463b0f237d14dde36e9f742302582acffe6f7033826b1b65b46a1b89e9';
 let adminUnlocked = false;
 let activeView = 'shop';
@@ -712,7 +712,7 @@ let faqs = [
   {id:7002,q:'What materials do you print in?',a:'We print in PLA, PETG, Silk PLA, flexible TPU, and more. We also offer high-detail resin printing. Ask us what is best for your project.'},
   {id:7003,q:'How long does a custom print take?',a:'Small items may take 30 minutes. Large or detailed pieces can take 12-24 hours. We will give you an estimated timeline when you submit your order.'},
   {id:7004,q:'Can I supply my own STL file?',a:'Absolutely. Contact us with your model and we will quote based on material, size, and complexity.'},
-  {id:7005,q:'What is the difference between FDM and resin printing?',a:'FDM melts plastic filament and is great for large, durable, colorful prints. Resin uses UV-cured liquid for extremely fine detail — ideal for miniatures and jewelry. Resin is typically more expensive.'},
+  {id:7005,q:'What is the difference between FDM and resin printing?',a:'FDM melts plastic filament and is great for large, durable, colorful prints. Resin uses UV-cured liquid for extremely fine detail - ideal for miniatures and jewelry. Resin is typically more expensive.'},
   {id:7006,q:'Do you offer local pickup?',a:'Yes! We are based in Wichita, KS. Choose local pickup at checkout for in-stock items at no charge.'},
   {id:7007,q:'What if my print has a defect?',a:'We inspect every print before fulfillment. If something is not right we will reprint at no charge. Reach out within 7 days of receiving your order.'},
 ];
@@ -730,7 +730,7 @@ let shopSettings = {
   location: 'Wichita, KS',
 };
 
-/* ── AUTH ── */
+/* -- AUTH -- */
 async function sha256(str) {
   const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(str));
   return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2,'0')).join('');
@@ -766,7 +766,7 @@ function checkAdminURL() {
   }
 }
 
-/* ── NAV ── */
+/* -- NAV -- */
 function switchView(view) {
   activeView = view;
   document.querySelectorAll('.nav-tab').forEach(function(t) {
@@ -801,7 +801,7 @@ function goHome() {
   switchView('shop');
 }
 
-/* ── CATALOG ── */
+/* -- CATALOG -- */
 function renderCatalog() {
   var q = (document.getElementById('search').value || '').toLowerCase();
   var el = document.getElementById('catalog-wrap');
@@ -914,7 +914,7 @@ function initMini(m, sfx) {
   (function loop() { miniS[key].aid = requestAnimationFrame(loop); mesh.rotation.y += .007; ren.render(sc, cam); }());
 }
 
-/* ── PRODUCT MODAL ── */
+/* -- PRODUCT MODAL -- */
 async function openProduct(id) {
   var m = models.find(function(x) { return x.id === id; });
   if (!m) return;
@@ -1004,7 +1004,7 @@ function lbNav(d) {
 }
 function closeLightbox() { document.getElementById('lightbox').classList.remove('open'); }
 
-/* ── 3D VIEWER ── */
+/* -- 3D VIEWER -- */
 function getTags(el, n) {
   var r = el.getElementsByTagNameNS('http://schemas.microsoft.com/3dmanufacturing/core/2015/02', n);
   return r.length ? r : el.getElementsByTagName(n);
@@ -1237,7 +1237,7 @@ function closeModal() {
 function adjQty(d) { MS.qty=Math.max(1,MS.qty+d); document.getElementById('mp-qty').textContent=MS.qty; updateLP(); }
 function updateLP() { if (MS.model) document.getElementById('mp-lp').textContent='$'+(MS.model.price*MS.qty).toFixed(2); }
 
-/* ── CUSTOM PRINT CART ── */
+/* -- CUSTOM PRINT CART -- */
 function addToCart() {
   var m = MS.model;
   var pal = (m.type==='resin') ? fils.resin : fils.fdm;
@@ -1356,7 +1356,7 @@ function submitOrder(){
 }
 function closeConfirm(){document.getElementById('confirm-wrap').classList.remove('open');}
 
-/* ── IN-STOCK ── */
+/* -- IN-STOCK -- */
 function calcShipping(oz){
   var tiers=shopSettings.shippingTiers;
   for(var i=0;i<tiers.length;i++){if(oz<=tiers[i].maxOz)return tiers[i].rate;}
@@ -1469,7 +1469,7 @@ function adjInstockQty(id,d){
 function removeInstockItem(id){instockCart=instockCart.filter(function(x){return x.id!==id;});updateInstockCartUI();renderInstock();}
 function toggleInstockCart(){document.getElementById('instock-cart-drawer').classList.toggle('open');}
 
-/* ── CHECKOUT ── */
+/* -- CHECKOUT -- */
 var checkoutShipMethod='ship';
 
 function openCheckout(){
@@ -1550,7 +1550,7 @@ function finalizeInstockOrder(){
   document.getElementById('instock-confirm-wrap').classList.add('open');
 }
 
-/* ── PORTFOLIO ── */
+/* -- PORTFOLIO -- */
 var portLabels={e:'Electronics',m:'Mechanical',c:'Cosplay & Props',a:'Artistic'};
 var portClass={e:'tag-e',m:'tag-m',c:'tag-c',a:'tag-a'};
 
@@ -1608,7 +1608,7 @@ function submitQuote(){
   alert('Thank you! We will be in touch within 1-2 business days.');
 }
 
-/* ── EVENTS ── */
+/* -- EVENTS -- */
 function renderEvents(){
   var wrap=document.getElementById('events-list'); if(!wrap)return; wrap.innerHTML='';
   var sorted=[].concat(events).sort(function(a,b){return new Date(a.date)-new Date(b.date);});
@@ -1647,7 +1647,7 @@ function downloadICS(id){
   a.download=ev.name.replace(/\s+/g,'-')+'.ics'; a.click();
 }
 
-/* ── FAQ ── */
+/* -- FAQ -- */
 function renderFaq(){
   var wrap=document.getElementById('faq-list'); if(!wrap)return; wrap.innerHTML='';
   faqs.forEach(function(faq){
@@ -1663,7 +1663,7 @@ function toggleFaq(item){
   if(!wasOpen)item.classList.add('open');
 }
 
-/* ── ADMIN CATALOG ── */
+/* -- ADMIN CATALOG -- */
 function syncCatSel(){
   var sel=document.getElementById('a-cat-sel'); if(!sel)return;
   sel.innerHTML='<option value="">-- select --</option>';
@@ -1729,7 +1729,7 @@ function renderAdminList(){
 function toggleFeat(id){var m=models.find(function(x){return x.id===id;});if(m)m.featured=!m.featured;renderAdminList();renderCatalog();}
 function delModel(id){if(!confirm('Remove?'))return;models=models.filter(function(m){return m.id!==id;});renderAdminList();renderCatalog();}
 
-/* ── FILAMENT PALETTE ── */
+/* -- FILAMENT PALETTE -- */
 function parseLib(file,pal){
   if(!file)return;
   var reader=new FileReader();
@@ -1756,7 +1756,7 @@ function renderPal(pal){var el=document.getElementById(pal+'-pal');if(!el)return
 function exportLib(pal,fmt){var data=fils[pal];var content,mime,ext;if(fmt==='json'){content=JSON.stringify(data.map(function(f){return {name:f.name,hex:f.hex,brand:f.brand,material:f.material};}),null,2);mime='application/json';ext='json';}else{content='name,hex,brand,material\n'+data.map(function(f){return [f.name,f.hex,f.brand,f.material].map(function(v){return '"'+(v||'').replace(/"/g,'""')+'"';}).join(',');}).join('\n');mime='text/csv';ext='csv';}var a=document.createElement('a');a.href=URL.createObjectURL(new Blob([content],{type:mime}));a.download='flm-'+pal+'.'+ext;a.click();}
 function xtab(tid,show,h1,h2,btn){document.getElementById(tid).querySelectorAll('.apill').forEach(function(b){b.classList.remove('on');});btn.classList.add('on');[show,h1,h2].forEach(function(id,i){if(!id)return;var el=document.getElementById(id);if(el)el.style.display=i===0?'flex':'none';});}
 
-/* ── ADMIN IN-STOCK ── */
+/* -- ADMIN IN-STOCK -- */
 function renderAdminInstock(){
   var el=document.getElementById('admin-instock-list');if(!el)return;el.innerHTML='';
   var cnt=document.getElementById('instock-cnt');if(cnt)cnt.textContent=instockItems.length+' items';
@@ -1795,7 +1795,7 @@ function addInstockItem(){
   renderAdminInstock();
 }
 
-/* ── ADMIN PORTFOLIO ── */
+/* -- ADMIN PORTFOLIO -- */
 function renderAdminPortfolio(){
   var el=document.getElementById('admin-port-list');if(!el)return;el.innerHTML='';
   portfolioItems.forEach(function(p){
@@ -1826,7 +1826,7 @@ function addPortItem(){
   renderAdminPortfolio();
 }
 
-/* ── ADMIN EVENTS ── */
+/* -- ADMIN EVENTS -- */
 function renderAdminEvents(){
   var el=document.getElementById('admin-events-list');if(!el)return;el.innerHTML='';
   events.forEach(function(ev){
@@ -1857,7 +1857,7 @@ function addEvent(){
   renderAdminEvents();if(activeView==='events')renderEvents();
 }
 
-/* ── ADMIN FAQ ── */
+/* -- ADMIN FAQ -- */
 function renderAdminFaq(){
   var el=document.getElementById('admin-faq-list');if(!el)return;el.innerHTML='';
   faqs.forEach(function(faq){
@@ -1879,7 +1879,7 @@ function addFaq(){
   renderAdminFaq();if(activeView==='faq')renderFaq();
 }
 
-/* ── ADMIN SETTINGS ── */
+/* -- ADMIN SETTINGS -- */
 function saveSettings(){
   shopSettings.paypalEmail=document.getElementById('set-paypal').value.trim();
   shopSettings.location=document.getElementById('set-location').value.trim()||'Wichita, KS';
@@ -1887,7 +1887,7 @@ function saveSettings(){
   document.getElementById('settings-ok').textContent='Saved!';setTimeout(function(){document.getElementById('settings-ok').textContent='';},2000);
 }
 
-/* ── ADMIN TAB SWITCHING ── */
+/* -- ADMIN TAB SWITCHING -- */
 function showAdminTab(tab,btn){
   document.querySelectorAll('.atab').forEach(function(el){el.classList.remove('active');});
   document.querySelectorAll('.atab-btn').forEach(function(b){b.classList.remove('on');});
@@ -1899,7 +1899,7 @@ function showAdminTab(tab,btn){
   if(tab==='faq')renderAdminFaq();
 }
 
-/* ── INIT ── */
+/* -- INIT -- */
 function init(){
   renderCatalog();
   syncCatSel();
