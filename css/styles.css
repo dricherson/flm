@@ -1,0 +1,7 @@
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --gold:#c9952a;--gold-lt:#f0c040;--gold-dk:#8a6010;--gold-bg:#c9952a18;
+  --dark:#0d0f14;--dark2:#161a24;--dark3:#1e2330;--dark4:#252b3a;
+  --border:#c9952a33;--border2:#c9952a66;--border3:#c9952aaa;
+  --text:#e8dcc0;--text2:#a89060;--text3:#6a5840;
+}
