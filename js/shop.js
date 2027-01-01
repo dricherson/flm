@@ -48,11 +48,7 @@ let models = [
   {id:6,name:'Mini Bust',cat:'Figurines',type:'resin',price:19.99,desc:'Highly detailed resin character bust.',featured:false,buf:null,photos:[],ts:995},
 ];
 
-let instockItems = [
-  {id:1001,name:'Glow Dragon Keychain',cat:'Accessories',price:4.99,qty:12,weight:1,photos:[],featured:true,desc:'Glow-in-the-dark dragon keychain. Ready to ship.'},
-  {id:1002,name:'Hex Planter (Blue)',cat:'Home Decor',price:7.99,qty:3,weight:8,photos:[],featured:true,desc:'Pre-printed hexagonal planter in Royal Blue.'},
-  {id:1003,name:'Cable Clip 5-Pack',cat:'Tools',price:6.99,qty:20,weight:3,photos:[],featured:false,desc:'Set of 5 cable management clips, assorted sizes.'},
-];
+let instockItems = []; // loaded from Inventory sheet
 let nextIid = 2000;
 
 let portfolioItems = [
@@ -91,6 +87,92 @@ let shopSettings = {
   paypalEmail: '',
   location: 'Wichita, KS',
 };
+
+/* -- INVENTORY CSV -- */
+const INVENTORY_CSV = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vRAJpAH0JzB1uBoSUAd2x_LuCe-PQhxlh-tPxZmcJ9GmtXR266eOIPMllBmasSZE3haBUGjcKJqPAJE/pub?gid=0&single=true&output=csv';
+const CATEGORIES_CSV = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vRAJpAH0JzB1uBoSUAd2x_LuCe-PQhxlh-tPxZmcJ9GmtXR266eOIPMllBmasSZE3haBUGjcKJqPAJE/pub?gid=338385142&single=true&output=csv';
+let categories = {};
+
+function parseCSV(text) {
+  const lines = text.trim().split('\n');
+  if (lines.length < 2) return [];
+  const headers = lines[0].split(',').map(h => h.trim().replace(/^"|"$/g, ''));
+  return lines.slice(1).map(line => {
+    const vals = []; let cur = '', inQ = false;
+    for (let i = 0; i < line.length; i++) {
+      const c = line[i];
+      if (c === '"') inQ = !inQ;
+      else if (c === ',' && !inQ) { vals.push(cur.trim().replace(/^"|"$/g, '')); cur = ''; }
+      else cur += c;
+    }
+    vals.push(cur.trim().replace(/^"|"$/g, ''));
+    const obj = {}; headers.forEach((h, i) => obj[h] = vals[i] || '');
+    return obj;
+  });
+}
+
+let catTree = {};      // id -> {id, name, parent, children: []}
+let catById = {};
+
+function buildCatTree(rows) {
+  catById = {};
+  catTree = {};
+  rows.forEach(r => {
+    if (!r.ID) return;
+    const node = { id: r.ID, name: r.Name || r.Child || r.ID, parent: r.Parent || '', children: [] };
+    catById[r.ID] = node;
+  });
+  Object.values(catById).forEach(n => {
+    if (n.parent && catById[n.parent]) catById[n.parent].children.push(n);
+    else catTree[n.id] = n; // root
+  });
+}
+
+function getDescendantIds(id) {
+  const ids = [id];
+  const node = catById[id];
+  if (!node) return ids;
+  node.children.forEach(c => ids.push(...getDescendantIds(c.id)));
+  return ids;
+}
+
+async function loadInventory() {
+  try {
+    const [invRes, catRes] = await Promise.all([fetch(INVENTORY_CSV), fetch(CATEGORIES_CSV)]);
+    const [invText, catText] = await Promise.all([invRes.text(), catRes.text()]);
+    buildCatTree(parseCSV(catText));
+    const items = [];
+    parseCSV(invText).forEach(r => {
+      if (!r.ID || !r.Name || !r.Category_ID || !r.Price || r.Qty === '') return;
+      const qty = parseInt(r.Qty, 10) || 0;
+      const zeroInv = String(r.zero_inv || '').toLowerCase() === 'true';
+      if (qty === 0 && !zeroInv) return;
+      const numColors = parseInt(r.Num_colors || '0', 10);
+      const colors = [r.Color1, r.Color2, r.Color3, r.Color4].filter(Boolean);
+      if (String(r.MultiColor).toUpperCase() === 'TRUE' && colors.length < numColors) return;
+      const price = parseFloat(String(r.Price).replace(/[^0-9.]/g, '')) || 0;
+      items.push({
+        id: r.ID,
+        name: r.Name,
+        cat: (categories[r.Category_ID] || {}).name || r.Category_ID,
+        catId: r.Category_ID,          // ← add this line
+        price: price,
+        qty: qty,
+        weight: parseFloat(r.Weight) || 0,
+        desc: r.Description || r.Name,
+        featured: false,
+        photos: [{ dataUrl: 'images/products/' + r.ID + '/' + r.ID + '_1.png' }],
+        filament: r.Filament || '',
+        colors: colors,
+        stl: r.stl_file || ''
+      });
+    });
+    instockItems = items;
+    renderInstock();
+  } catch (e) {
+    console.error('Inventory load failed', e);
+  }
+}
 
 /* -- AUTH -- */
 async function sha256(str) {
@@ -725,33 +807,72 @@ function calcShipping(oz){
   return tiers[tiers.length-1].rate;
 }
 
-function renderInstock(){
-  var wrap=document.getElementById('instock-wrap'); if(!wrap)return; wrap.innerHTML='';
-  var featured=instockItems.filter(function(m){return m.featured&&m.qty>0;});
-  if(featured.length){
-    var sec=document.createElement('div');
-    sec.innerHTML='<div class="sec-title" style="padding:14px 24px 0">Popular in stock</div>';
-    var g=document.createElement('div'); g.className='feat-grid'; g.style.padding='0 24px';
-    featured.forEach(function(m){g.appendChild(mkInstockCard(m,true));});
-    sec.appendChild(g); wrap.appendChild(sec);
-  }
-  var icats=[...new Set(instockItems.map(function(m){return m.cat;}))];
-  var pw=document.createElement('div'); pw.style.cssText='padding:14px 24px 0;display:flex;gap:6px;flex-wrap:wrap';
-  [['all','All']].concat(icats.map(function(c){return [c,c];})).forEach(function(pair){
-    var b=document.createElement('button'); b.className='cpill'+(instockFilterCat===pair[0]?' on':'');
-    b.textContent=pair[1]; b.onclick=function(){instockFilterCat=pair[0];renderInstock();};
-    pw.appendChild(b);
+function renderInstock() {
+  var wrap = document.getElementById('instock-wrap');
+  if (!wrap) return;
+  wrap.innerHTML = '';
+
+  // Breadcrumb / tree filter
+  var trail = [];
+  var current = instockFilterCat === 'all' ? null : catById[instockFilterCat];
+  while (current) { trail.unshift(current); current = catById[current.parent]; }
+
+  var crumb = document.createElement('div');
+  crumb.style.cssText = 'padding:14px 24px 0;display:flex;gap:6px;flex-wrap:wrap;align-items:center';
+  var allBtn = document.createElement('button');
+  allBtn.className = 'cpill' + (instockFilterCat === 'all' ? ' on' : '');
+  allBtn.textContent = 'All';
+  allBtn.onclick = function() { instockFilterCat = 'all'; renderInstock(); };
+  crumb.appendChild(allBtn);
+  trail.forEach(function(n, i) {
+    var sep = document.createElement('span'); sep.textContent = '›'; sep.style.color = 'var(--text3)';
+    crumb.appendChild(sep);
+    var b = document.createElement('button');
+    b.className = 'cpill' + (i === trail.length - 1 ? ' on' : '');
+    b.textContent = n.name;
+    b.onclick = function() { instockFilterCat = n.id; renderInstock(); };
+    crumb.appendChild(b);
   });
-  wrap.appendChild(pw);
-  var filtered=(instockFilterCat==='all')?instockItems:instockItems.filter(function(m){return m.cat===instockFilterCat;});
-  var t2=document.createElement('div'); t2.className='sec-title'; t2.style.padding='12px 24px 0';
-  t2.textContent=instockFilterCat==='all'?'All in-stock items':instockFilterCat; wrap.appendChild(t2);
-  var g2=document.createElement('div'); g2.className='prod-grid'; g2.style.padding='0 24px 24px';
-  if(!filtered.length){
-    var p=document.createElement('p'); p.style.cssText='font-size:13px;color:var(--text3);padding:20px 0';
-    p.textContent='No items available right now. Check back soon!'; g2.appendChild(p);
+  wrap.appendChild(crumb);
+
+  // Child pills of the current node
+  var parentNode = instockFilterCat === 'all' ? null : catById[instockFilterCat];
+  var children = parentNode ? parentNode.children : Object.values(catTree);
+  if (children.length) {
+    var childRow = document.createElement('div');
+    childRow.style.cssText = 'padding:8px 24px 0;display:flex;gap:6px;flex-wrap:wrap';
+    children.forEach(function(c) {
+      var b = document.createElement('button');
+      b.className = 'cpill';
+      b.textContent = c.name;
+      b.onclick = function() { instockFilterCat = c.id; renderInstock(); };
+      childRow.appendChild(b);
+    });
+    wrap.appendChild(childRow);
+  }
+
+  // Filter items by selected node + descendants
+  var allowed = instockFilterCat === 'all' ? null : new Set(getDescendantIds(instockFilterCat));
+  var filtered = instockItems.filter(function(m) {
+    return !allowed || allowed.has(String(m.Category_ID || m.catId));
+  });
+
+  var t2 = document.createElement('div');
+  t2.className = 'sec-title';
+  t2.style.padding = '12px 24px 0';
+  t2.textContent = instockFilterCat === 'all' ? 'All in-stock items' : (catById[instockFilterCat] || {}).name || '';
+  wrap.appendChild(t2);
+
+  var g2 = document.createElement('div');
+  g2.className = 'prod-grid';
+  g2.style.padding = '0 24px 24px';
+  if (!filtered.length) {
+    var p = document.createElement('p');
+    p.style.cssText = 'font-size:13px;color:var(--text3);padding:20px 0';
+    p.textContent = 'No items available right now.';
+    g2.appendChild(p);
   } else {
-    filtered.forEach(function(m){g2.appendChild(mkInstockCard(m,false));});
+    filtered.forEach(function(m) { g2.appendChild(mkInstockCard(m, false)); });
   }
   wrap.appendChild(g2);
 }
@@ -1269,11 +1390,11 @@ function init(){
   updateCartUI();
   updateInstockCartUI();
   checkAdminURL();
+  loadInventory();
 }
 init();
 
-</script>
-<script>
+
 var deferredPrompt;
 window.addEventListener('beforeinstallprompt', function(e) {
   e.preventDefault();
