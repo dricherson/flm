@@ -155,16 +155,21 @@ async function loadInventory() {
         id: r.ID,
         name: r.Name,
         cat: (categories[r.Category_ID] || {}).name || r.Category_ID,
-        catId: r.Category_ID,          // ← add this line
+        catId: r.Category_ID, // ← add this line
         price: price,
         qty: qty,
+        height: parseFloat(r.Height) || 0,
+        width: parseFloat(r.Width) || 0,
+        length: parseFloat(r.Length) || 0,
+        m_uom: r.M_UOM || '',
         weight: parseFloat(r.Weight) || 0,
+        w_uom: r.W_UOM || '',
         desc: r.Description || r.Name,
-        featured: false,
+        featured: String(r.featured || '').toLowerCase() === 'true',
         photos: [{ dataUrl: 'images/products/' + r.ID + '/' + r.ID + '_1.png' }],
-        filament: r.Filament || '',
+        filament: r.Filament || "",
         colors: colors,
-        stl: r.stl_file || ''
+        stl: r.stl_file || "",
       });
     });
     instockItems = items;
@@ -411,6 +416,8 @@ function switchTab(tab) {
 }
 
 function openLightbox() {
+  var lb = document.getElementById('lightbox');
+  if (lb) lb.style.zIndex = '600';   // higher than the details panel
   var m = MS.model;
   if (!m || !m.photos || !m.photos.length) return;
   lbIdx = 0;
@@ -877,34 +884,149 @@ function renderInstock() {
   wrap.appendChild(g2);
 }
 
-function mkInstockCard(m,feat){
-  var card=document.createElement('div'); card.className='prod-card';
-  var hasPhoto=m.photos&&m.photos.length>0;
-  var soldOut=m.qty<=0; var low=m.qty>0&&m.qty<=5;
-  var inCart=instockCart.some(function(c){return c.itemId===m.id;});
-  card.innerHTML=
-    '<div class="card-thumb">'+
-      '<div class="instock-badge">In Stock</div>'+
-      (feat?'<div class="feat-badge" style="left:auto;right:7px">&#9733;</div>':'')+
-      (hasPhoto?'<img src="'+m.photos[0].dataUrl+'" alt="'+m.name+'">':'')+
-      (inCart?'<div class="in-cart-badge">In cart</div>':'')+
-      (soldOut?'<div class="sold-out-overlay"><div class="sold-out-text">Sold Out</div></div>':'')+
-    '</div>'+
-    '<div class="card-body">'+
-      '<div class="card-cat">'+m.cat+'</div>'+
-      '<div class="card-name">'+m.name+'</div>'+
-      '<div class="'+(low?'qty-remaining low':'qty-remaining')+'">'+
-        (soldOut?'Sold out':low?'Only '+m.qty+' left!':m.qty+' available')+
-      '</div>'+
-      '<div class="card-desc" style="margin-top:4px">'+m.desc.slice(0,80)+(m.desc.length>80?'...':'')+'</div>'+
-      '<div class="card-footer">'+
-        '<span class="price">$'+m.price.toFixed(2)+'</span>'+
-        '<button class="btn-sm"'+(soldOut?' disabled':'')+' onclick="event.stopPropagation();addInstockToCart('+m.id+')">'+
-          (soldOut?'Sold Out':'Add to cart')+
-        '</button>'+
-      '</div>'+
+function mkInstockCard(m, feat) {
+  var card = document.createElement('div');
+  card.className = 'prod-card';
+  var hasPhoto = m.photos && m.photos.length > 0;
+  var soldOut = m.qty <= 0;
+  var low = m.qty > 0 && m.qty <= 5;
+  var inCart = instockCart.some(function(c) { return c.itemId === m.id; });
+
+  card.innerHTML =
+    '<div class="card-thumb">' +
+      '<div class="instock-badge">In Stock</div>' +
+      (feat ? '<div class="feat-badge" style="left:auto;right:7px">&#9733;</div>' : '') +
+      (hasPhoto ? '<img src="' + m.photos[0].dataUrl + '" alt="' + m.name + '">' : '') +
+      (inCart ? '<div class="in-cart-badge">In cart</div>' : '') +
+      (soldOut ? '<div class="sold-out-overlay"><div class="sold-out-text">Sold Out</div></div>' : '') +
+    '</div>' +
+    '<div class="card-body">' +
+      '<div class="card-cat">' + m.cat + '</div>' +
+      '<div class="card-name">' + m.name + '</div>' +
+      '<div class="' + (low ? 'qty-remaining low' : 'qty-remaining') + '">' +
+        (soldOut ? 'Sold out' : low ? 'Only ' + m.qty + ' left!' : m.qty + ' available') +
+      '</div>' +
+      '<div class="card-desc" style="margin-top:4px">' + m.desc.slice(0, 80) + (m.desc.length > 80 ? '...' : '') + '</div>' +
+      '<div class="card-footer">' +
+        '<span class="price">$' + m.price.toFixed(2) + '</span>' +
+        '<button class="btn-sm"' + (soldOut ? ' disabled' : '') + ' onclick="event.stopPropagation();addInstockToCart(' + m.id + ')">' +
+          (soldOut ? 'Sold Out' : 'Add to cart') +
+        '</button>' +
+      '</div>' +
     '</div>';
+
+  // Click anywhere on the card (except the Add to cart button) opens the photo lightbox
+// Click anywhere on the card (except Add to cart) opens a details view
+  card.onclick = function() {
+    openInstockDetails(m);
+  };
+
   return card;
+}
+
+function openInstockDetails(m) {
+  // Build a simple details overlay
+  var existing = document.getElementById('instock-details');
+  if (existing) existing.remove();
+
+  var overlay = document.createElement('div');
+  overlay.id = 'instock-details';
+  overlay.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.75);z-index:400;display:flex;align-items:center;justify-content:center;padding:20px';
+  overlay.onclick = function(e) { if (e.target === overlay) overlay.remove(); };
+
+  var box = document.createElement('div');
+  box.style.cssText = 'background:#161a24;border:1px solid #c9952a66;border-radius:12px;max-width:720px;width:100%;max-height:90vh;overflow:auto;padding:20px;position:relative';
+
+  var closeBtn = document.createElement('button');
+  closeBtn.innerHTML = '&times;';
+  closeBtn.style.cssText = 'position:absolute;top:10px;right:12px;background:none;border:none;color:#a89060;font-size:28px;cursor:pointer';
+  closeBtn.onclick = function() { overlay.remove(); };
+  box.appendChild(closeBtn);
+
+  var title = document.createElement('div');
+  title.style.cssText = 'font-family:Cinzel,serif;font-size:20px;color:#f0c040;margin-bottom:6px';
+  title.textContent = m.name;
+  box.appendChild(title);
+
+  var meta = document.createElement('div');
+  meta.style.cssText = 'font-size:13px;color:#a89060;margin-bottom:12px';
+  meta.textContent = m.cat + ' · $' + m.price.toFixed(2) + ' · ' + (m.qty > 0 ? m.qty + ' in stock' : 'Sold out');
+  box.appendChild(meta);
+
+  // Photos
+    var gallery = document.createElement('div');
+  gallery.style.cssText = 'display:flex;gap:8px;overflow-x:auto;margin-bottom:14px;padding-bottom:4px';
+  box.appendChild(gallery);
+
+  var allPhotos = []; // collect every image that loads
+
+  function addToLightbox(imgEl) {
+    imgEl.style.cssText = 'height:180px;border-radius:8px;border:1px solid #c9952a44;cursor:pointer';
+    imgEl.onclick = function() {
+      // Give the lightbox every image we found
+      MS.model = Object.assign({}, m, { photos: allPhotos });
+      openLightbox();
+    };
+    gallery.appendChild(imgEl);
+  }
+
+  // First image
+  if (m.photos && m.photos[0]) {
+    var first = new Image();
+    first.onload = function() {
+      allPhotos.push({ dataUrl: first.src });
+      addToLightbox(first);
+    };
+    first.src = m.photos[0].dataUrl;
+  }
+
+  // Additional images
+  for (var i = 2; i <= 6; i++) {
+    (function(num) {
+      var url = 'images/products/' + m.id + '/' + m.id + '_' + num + '.png';
+      var img = new Image();
+      img.onload = function() {
+        allPhotos.push({ dataUrl: img.src });
+        addToLightbox(img);
+      };
+      img.onerror = function() {};
+      img.src = url;
+    })(i);
+  }
+
+  // Description
+  var desc = document.createElement('div');
+  desc.style.cssText = 'font-size:14px;color:#e8e0d0;line-height:1.5;margin-bottom:12px';
+  desc.textContent = m.desc || '';
+  box.appendChild(desc);
+
+  // Extra details
+  var extras = [];
+  if (m.filament) extras.push('Filament: ' + m.filament);
+  if (m.colors && m.colors.length) extras.push('Colors: ' + m.colors.join(', '));
+  if (m.length && m.m_uom) extras.push('Length: ' + m.length + ' ' + m.m_uom );
+  if (m.width && m.m_uom) extras.push('Width: ' + m.width + ' ' + m.m_uom);
+  if (m.height && m.m_uom) extras.push('Height: ' + m.height + ' ' + m.m_uom);
+  if (m.weight && m.w_uom) extras.push('Weight: ' + m.weight + ' ' + m.w_uom);
+  //if (m.stl) extras.push('STL: ' + m.stl);
+  if (extras.length) {
+    var extraEl = document.createElement('div');
+    extraEl.style.cssText = 'font-size:12px;color:#a89060;margin-bottom:16px';
+    extraEl.innerHTML = extras.join('<br>');
+    box.appendChild(extraEl);
+  }
+
+  // Add to cart button
+  if (m.qty > 0) {
+    var addBtn = document.createElement('button');
+    addBtn.className = 'btn-sm';
+    addBtn.textContent = 'Add to cart';
+    addBtn.onclick = function() { addInstockToCart(m.id); overlay.remove(); };
+    box.appendChild(addBtn);
+  }
+
+  overlay.appendChild(box);
+  document.body.appendChild(overlay);
 }
 
 function addInstockToCart(id){

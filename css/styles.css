@@ -113,7 +113,7 @@ body{background:var(--dark);color:var(--text);font-family:'Inter',sans-serif;fon
 .btn-add.done{background:#2d6a4f;color:#a7f3d0}
 
 /* LIGHTBOX */
-.lightbox{display:none;position:fixed;inset:0;background:rgba(0,0,0,.96);z-index:200;flex-direction:column}
+.lightbox{display:none;position:fixed;inset:0;background:rgba(0,0,0,.96);z-index:500;flex-direction:column}
 .lightbox.open{display:flex}
 .lb-toolbar{display:flex;align-items:center;justify-content:space-between;padding:12px 18px;border-bottom:1px solid var(--border);flex-shrink:0}
 .lb-title{font-family:'Cinzel',serif;font-size:14px;color:var(--gold-lt)}
